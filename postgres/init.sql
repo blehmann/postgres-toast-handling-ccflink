@@ -41,7 +41,7 @@ VALUES (
             'version', '1.0.0',
             'environment', 'test'
         ),
-        'payload', repeat('{"key": "value", "index": 12345, "data": "x"} ', 400)::jsonb,
+        'payload', jsonb_build_object('data', repeat('x', 10000)),
         'description', repeat('Large JSON field for TOAST testing. ', 200)
     ),
     -- ~10KB text string
@@ -59,7 +59,7 @@ VALUES (
             'version', '1.0.0',
             'environment', 'test'
         ),
-        'payload', repeat('{"key": "value", "index": 67890, "data": "y"} ', 400)::jsonb,
+        'payload', jsonb_build_object('data', repeat('x', 10000)),
         'description', repeat('Another large JSON field for TOAST testing. ', 200)
     ),
     repeat('Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ', 300),
@@ -76,7 +76,7 @@ VALUES (
             'version', '1.0.0',
             'environment', 'test'
         ),
-        'payload', repeat('{"key": "value", "index": 11111, "data": "z"} ', 400)::jsonb,
+        'payload', jsonb_build_object('data', repeat('x', 10000)),
         'description', repeat('Third large JSON field for TOAST testing. ', 200)
     ),
     repeat('Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris. ', 300),
