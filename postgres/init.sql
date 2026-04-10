@@ -27,6 +27,11 @@ CREATE TABLE cdc_test_table (
 ALTER TABLE cdc_test_table OWNER TO debezium;
 ALTER SEQUENCE cdc_test_table_id_seq OWNER TO debezium;
 
+-- Force EXTERNAL storage for TOAST columns (no compression, out-of-line storage)
+-- This ensures unchanged TOAST values are NOT included in WAL during updates
+ALTER TABLE cdc_test_table ALTER COLUMN large_json SET STORAGE EXTERNAL;
+ALTER TABLE cdc_test_table ALTER COLUMN large_text SET STORAGE EXTERNAL;
+
 -- Insert sample rows with large JSONB and TEXT data (>10KB each to trigger TOAST)
 INSERT INTO cdc_test_table (name, status, count, price, large_json, large_text, updated_at)
 VALUES (
