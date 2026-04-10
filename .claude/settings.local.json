@@ -34,7 +34,8 @@
       "Bash(docker volume:*)",
       "Bash(curl -X DELETE http://localhost:8083/connectors/postgres-cdc-connector)",
       "Bash(chmod +x /Users/boblehmann/claude/postgres-local-cdc/connector/create-connector.sh)",
-      "Bash(./connector/create-connector.sh)"
+      "Bash(./connector/create-connector.sh)",
+      "Bash(docker exec:*)"
     ]
   }
 }

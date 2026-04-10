@@ -15,9 +15,9 @@ services:
       - "-c"
       - "wal_level=logical"
       - "-c"
-      - "max_wal_senders=1"
+      - "max_wal_senders=3"
       - "-c"
-      - "max_replication_slots=1"
+      - "max_replication_slots=3"
     volumes:
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
       - postgres-data:/var/lib/postgresql/data
