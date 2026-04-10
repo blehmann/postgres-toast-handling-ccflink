@@ -30,17 +30,23 @@ services:
       retries: 5
 
   connect:
-    image: debezium/connect:2.5
+    image: confluentinc/cp-kafka-connect:7.5.3
     container_name: connect
     ports:
       - "8083:8083"
+    command:
+      - bash
+      - -c
+      - |
+        confluent-hub install --no-prompt debezium/debezium-connector-postgresql:latest &&
+        /etc/confluent/docker/run
     environment:
       # Connect worker configuration
-      BOOTSTRAP_SERVERS: ${CONFLUENT_BOOTSTRAP_SERVERS}
-      GROUP_ID: debezium-cluster
-      CONFIG_STORAGE_TOPIC: debezium-configs
-      OFFSET_STORAGE_TOPIC: debezium-offsets
-      STATUS_STORAGE_TOPIC: debezium-status
+      CONNECT_BOOTSTRAP_SERVERS: ${CONFLUENT_BOOTSTRAP_SERVERS}
+      CONNECT_GROUP_ID: debezium-cluster
+      CONNECT_CONFIG_STORAGE_TOPIC: debezium-configs
+      CONNECT_OFFSET_STORAGE_TOPIC: debezium-offsets
+      CONNECT_STATUS_STORAGE_TOPIC: debezium-status
 
       # Confluent Cloud authentication
       CONNECT_SECURITY_PROTOCOL: SASL_SSL
