@@ -23,9 +23,9 @@ CREATE TABLE cdc_test_table (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
--- Grant table permissions to debezium user
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE cdc_test_table TO debezium;
-GRANT USAGE, SELECT ON SEQUENCE cdc_test_table_id_seq TO debezium;
+-- Change table ownership to debezium user (required for publication creation)
+ALTER TABLE cdc_test_table OWNER TO debezium;
+ALTER SEQUENCE cdc_test_table_id_seq OWNER TO debezium;
 
 -- Insert sample rows with large JSONB and TEXT data (>10KB each to trigger TOAST)
 INSERT INTO cdc_test_table (name, status, count, price, large_json, large_text, updated_at)

@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m ':*)",
+      "Bash(git commit:*)",
+      "Bash(docker-compose config:*)",
+      "Bash(docker --version)",
+      "Bash(docker compose config:*)",
+      "Bash(cat)",
+      "Read(//tmp/**)",
+      "Bash(chmod +x /tmp/verify_spec.sh)",
+      "Bash(/tmp/verify_spec.sh)",
+      "Bash(python3:*)",
+      "Bash(grep -E '\\\\$\\\\{[A-Z_]+\\\\}' /Users/boblehmann/claude/postgres-local-cdc/docker-compose.yml)",
+      "Bash(chmod +x /tmp/final_check.sh)",
+      "Bash(/tmp/final_check.sh)",
+      "Bash(git check-ignore:*)",
+      "Bash(grep:*)",
+      "Bash(bash /tmp/verify_all.sh)",
+      "Bash(chmod +x /tmp/verify_task7.sh)",
+      "Bash(/tmp/verify_task7.sh)",
+      "Bash(echo \"✗ Docker Compose config ERROR: $\\(docker compose config 2>&1)",
+      "Bash(docker-compose ps:*)",
+      "Bash(docker compose ps:*)",
+      "Bash(docker compose:*)",
+      "Bash(curl -s http://localhost:8083/)",
+      "Bash(curl -X POST http://localhost:8083/connectors -H 'Content-Type: application/json' -d @connector/debezium-postgres.json)",
+      "Bash(docker-compose restart:*)",
+      "Bash(curl -s http://localhost:8083/connector-plugins)",
+      "Bash(docker exec connect:*)",
+      "Bash(curl -s http://localhost:8083/connectors/postgres-cdc-connector/status)",
+      "Bash(docker volume:*)",
+      "Bash(curl -X DELETE http://localhost:8083/connectors/postgres-cdc-connector)",
+      "Bash(chmod +x /Users/boblehmann/claude/postgres-local-cdc/connector/create-connector.sh)",
+      "Bash(./connector/create-connector.sh)"
+    ]
+  }
+}

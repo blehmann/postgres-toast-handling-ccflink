@@ -30,7 +30,7 @@ services:
       retries: 5
 
   connect:
-    image: confluentinc/cp-kafka-connect:7.5.3
+    image: confluentinc/cp-kafka-connect:7.7.0
     container_name: connect
     ports:
       - "8083:8083"
@@ -80,7 +80,7 @@ services:
 
       # Connect settings
       CONNECT_REST_ADVERTISED_HOST_NAME: connect
-      CONNECT_PLUGIN_PATH: /kafka/connect
+      CONNECT_PLUGIN_PATH: /kafka/connect,/usr/share/confluent-hub-components
       CONNECT_LOG4J_ROOT_LOGLEVEL: INFO
       CONNECT_LOG4J_LOGGERS: org.apache.kafka.connect.runtime.rest=WARN
     depends_on:
