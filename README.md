@@ -253,3 +253,45 @@ docker-compose down -v
 # Remove Docker images (optional)
 docker rmi postgres:15 debezium/connect:2.5
 ```
+
+## Dual Connector Setup
+
+This project now includes two CDC connectors:
+
+### Connector 1: postgres-cdc-connector
+- **Table:** `cdc_test_table`
+- **Topic:** `postgres_cdc.public.cdc_test_table`
+- **Format:** Standard Debezium envelope (includes `before` and `after`)
+- **Deployment:** `./create-connector.sh`
+
+### Connector 2: postgres-cdc-connector-2
+- **Table:** `cdc_test_table_2`
+- **Topic:** `postgres_cdc_2.public.cdc_test_table_2`
+- **Format:** Flattened (after-state only, no envelope)
+- **Transform:** ExtractNewRecordState SMT
+- **Deployment:** `./create-connector-2.sh`
+
+### Key Differences
+
+| Feature | Connector 1 | Connector 2 |
+|---------|-------------|-------------|
+| Message Format | Envelope with before/after | Flattened row data |
+| Before Field | Included | Not present |
+| DELETE Handling | `after: null` in envelope | Tombstone (null value) |
+| Metadata | Included (LSN, timestamp) | Not included |
+| Message Size | Larger | Smaller |
+
+### Quick Start
+
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for detailed deployment instructions.
+
+```bash
+# Deploy both connectors
+docker-compose up -d
+./create-connector.sh
+./create-connector-2.sh
+
+# Verify
+curl http://localhost:8083/connectors/postgres-cdc-connector/status | jq '.connector.state'
+curl http://localhost:8083/connectors/postgres-cdc-connector-2/status | jq '.connector.state'
+```
