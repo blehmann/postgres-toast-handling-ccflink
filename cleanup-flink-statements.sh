@@ -86,6 +86,42 @@ select_compute_pool() {
     echo "$selected_pool_id"
 }
 
+# Fetch statements and filter for non-running ones
+fetch_non_running_statements() {
+    local pool_id=$1
+
+    echo "" >&2
+    echo "Fetching statements from pool $pool_id..." >&2
+
+    # Get all statements
+    local statements_output
+    if ! statements_output=$(confluent flink statement list --compute-pool "$pool_id" -o json 2>&1); then
+        echo "Error: Failed to list statements" >&2
+        echo "$statements_output" >&2
+        exit 1
+    fi
+
+    # Check if any statements exist
+    if [ "$(echo "$statements_output" | jq '. | length')" -eq 0 ]; then
+        echo "No statements found in this compute pool" >&2
+        exit 0
+    fi
+
+    # Filter for COMPLETED, FAILED, STOPPED
+    local filtered_statements
+    filtered_statements=$(echo "$statements_output" | jq '[.[] | select(.status == "COMPLETED" or .status == "FAILED" or .status == "STOPPED")]')
+
+    # Check if any non-running statements exist
+    if [ "$(echo "$filtered_statements" | jq '. | length')" -eq 0 ]; then
+        echo "No non-running statements found to clean up" >&2
+        echo "All statements are either RUNNING or PENDING" >&2
+        exit 0
+    fi
+
+    # Return filtered statements (only this goes to stdout)
+    echo "$filtered_statements"
+}
+
 # Main script execution
 main() {
     check_confluent_cli
@@ -95,8 +131,14 @@ main() {
     local pool_id
     pool_id=$(select_compute_pool)
 
+    local statements
+    statements=$(fetch_non_running_statements "$pool_id")
+
+    local count
+    count=$(echo "$statements" | jq '. | length')
+
     echo ""
-    echo "Using compute pool: $pool_id"
+    echo "Found $count non-running statement(s)"
 }
 
 main "$@"
