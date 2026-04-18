@@ -94,9 +94,22 @@ select_compute_pool() {
         exit 1
     fi
 
-    # Return selected pool ID (only this goes to stdout)
+    # Get cloud and region for selected pool
     local selected_pool_id="${pool_ids[$((selection-1))]}"
-    echo "$selected_pool_id"
+    local pool_details
+    if ! pool_details=$(confluent flink compute-pool describe "$selected_pool_id" -o json 2>&1); then
+        echo "Error: Failed to get pool details" >&2
+        echo "$pool_details" >&2
+        exit 1
+    fi
+
+    local cloud
+    cloud=$(echo "$pool_details" | jq -r '.cloud')
+    local region
+    region=$(echo "$pool_details" | jq -r '.region')
+
+    # Return pool ID, cloud, and region (tab-separated, only this goes to stdout)
+    echo -e "${selected_pool_id}\t${cloud}\t${region}"
 }
 
 # Fetch statements and filter for non-running ones
@@ -183,8 +196,9 @@ get_confirmation() {
 
 # Delete statements with progress tracking
 delete_statements() {
-    local pool_id=$1
-    local statements=$2
+    local cloud=$1
+    local region=$2
+    local statements=$3
 
     local success_count=0
     local failure_count=0
@@ -203,7 +217,7 @@ delete_statements() {
     for statement_name in "${statement_names[@]}"; do
         echo -n "Deleting $statement_name... "
 
-        if confluent flink statement delete "$statement_name" --compute-pool "$pool_id" &> /dev/null; then
+        if confluent flink statement delete "$statement_name" --cloud "$cloud" --region "$region" &> /dev/null; then
             echo "done"
             ((success_count++)) || true
         else
@@ -226,15 +240,18 @@ main() {
     check_jq
     check_authentication
 
-    local pool_id
-    pool_id=$(select_compute_pool)
+    # Get pool details (pool_id, cloud, region)
+    local pool_info
+    pool_info=$(select_compute_pool)
+    local pool_id cloud region
+    IFS=$'\t' read -r pool_id cloud region <<< "$pool_info"
 
     local statements
     statements=$(fetch_non_running_statements "$pool_id")
 
     display_preview "$statements"
     get_confirmation
-    delete_statements "$pool_id" "$statements"
+    delete_statements "$cloud" "$region" "$statements"
 }
 
 main "$@"
