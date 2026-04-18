@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Script to clean up non-running Flink statements from Confluent Cloud compute pools
 #
 # Usage: ./cleanup-flink-statements.sh
