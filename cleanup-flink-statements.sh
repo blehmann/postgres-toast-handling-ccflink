@@ -1,5 +1,18 @@
 #!/bin/bash
 # Script to clean up non-running Flink statements from Confluent Cloud compute pools
+#
+# Usage: ./cleanup-flink-statements.sh
+#
+# Prerequisites:
+#   - Confluent CLI installed
+#   - Authenticated to Confluent Cloud (run: confluent login)
+#
+# This script will:
+#   1. List available Flink compute pools
+#   2. Let you select a pool interactively
+#   3. Show non-running statements (COMPLETED, FAILED, STOPPED)
+#   4. Prompt for confirmation before deletion
+#   5. Delete confirmed statements and show progress
 
 set -e  # Exit on error
 
