@@ -12,6 +12,15 @@ check_confluent_cli() {
     fi
 }
 
+# Check if jq is installed for JSON parsing
+check_jq() {
+    if ! command -v jq &> /dev/null; then
+        echo "Error: jq not found"
+        echo "Please install it: brew install jq (macOS) or apt-get install jq (Linux)"
+        exit 1
+    fi
+}
+
 # Verify user is authenticated to Confluent Cloud
 check_authentication() {
     echo "Checking Confluent Cloud authentication..."
@@ -23,13 +32,71 @@ check_authentication() {
     echo "✓ Authenticated"
 }
 
+# List all Flink compute pools and let user select one
+select_compute_pool() {
+    echo "" >&2
+    echo "Fetching Flink compute pools..." >&2
+
+    # Get list of compute pools
+    local pools_output
+    if ! pools_output=$(confluent flink compute-pool list -o json 2>&1); then
+        echo "Error: Failed to list compute pools" >&2
+        echo "$pools_output" >&2
+        exit 1
+    fi
+
+    # Check if any pools exist
+    if [ "$(echo "$pools_output" | jq '. | length')" -eq 0 ]; then
+        echo "No Flink compute pools found in this environment" >&2
+        exit 0
+    fi
+
+    # Parse pool IDs and names
+    local pool_ids=()
+    mapfile -t pool_ids < <(echo "$pools_output" | jq -r '.[].id')
+
+    local pool_names=()
+    mapfile -t pool_names < <(echo "$pools_output" | jq -r '.[].name')
+
+    # Verify arrays have matching lengths
+    if [ "${#pool_ids[@]}" -ne "${#pool_names[@]}" ]; then
+        echo "Error: Inconsistent data from API" >&2
+        exit 1
+    fi
+
+    # Display menu
+    echo "" >&2
+    echo "Available Flink Compute Pools:" >&2
+    for i in "${!pool_ids[@]}"; do
+        echo "$((i+1))) ${pool_ids[$i]} (${pool_names[$i]})" >&2
+    done
+
+    # Get user selection
+    echo "" >&2
+    read -p "Select compute pool (1-${#pool_ids[@]}): " selection
+
+    # Validate selection
+    if ! [[ "$selection" =~ ^[0-9]+$ ]] || [ "$selection" -lt 1 ] || [ "$selection" -gt "${#pool_ids[@]}" ]; then
+        echo "Error: Invalid selection" >&2
+        exit 1
+    fi
+
+    # Return selected pool ID (only this goes to stdout)
+    local selected_pool_id="${pool_ids[$((selection-1))]}"
+    echo "$selected_pool_id"
+}
+
 # Main script execution
 main() {
     check_confluent_cli
+    check_jq
     check_authentication
-    
+
+    local pool_id
+    pool_id=$(select_compute_pool)
+
     echo ""
-    echo "Flink Statement Cleanup - Ready to proceed"
+    echo "Using compute pool: $pool_id"
 }
 
 main "$@"
