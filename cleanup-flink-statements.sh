@@ -126,7 +126,7 @@ fetch_non_running_statements() {
 
     # Filter for COMPLETED, FAILED, STOPPED that are 7+ days old
     local filtered_statements
-    filtered_statements=$(echo "$statements_output" | jq --arg cutoff "$cutoff_date" '[.[] | select((.status == "COMPLETED" or .status == "FAILED" or .status == "STOPPED") and (.status_detail.current_phase_detail.completed_at // .status_detail.current_phase_detail.failed_at // .updated_at) < $cutoff)]')
+    filtered_statements=$(echo "$statements_output" | jq --arg cutoff "$cutoff_date" '[.[] | select((.status == "COMPLETED" or .status == "FAILED" or .status == "STOPPED") and .creation_date < $cutoff)]')
 
     # Check if any non-running statements exist
     if [ "$(echo "$filtered_statements" | jq '. | length')" -eq 0 ]; then
@@ -149,13 +149,13 @@ display_preview() {
     printf "%-40s %-15s %-20s\n" "Statement Name" "Status" "Age"
     echo "--------------------------------------------------------------------------------"
 
-    echo "$statements" | jq -r '.[] | [.name, .status, (.status_detail.current_phase_detail.completed_at // .status_detail.current_phase_detail.failed_at // .updated_at)] | @tsv' | while IFS=$'\t' read -r name status timestamp; do
+    echo "$statements" | jq -r '.[] | [.name, .status, .creation_date] | @tsv' | while IFS=$'\t' read -r name status timestamp; do
         local age
-        if [ -n "$timestamp" ]; then
+        if [ -n "$timestamp" ] && [ "$timestamp" != "null" ]; then
             local now_epoch
             now_epoch=$(date +%s)
             local ts_epoch
-            ts_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$timestamp" +%s 2>/dev/null || date -d "$timestamp" +%s 2>/dev/null)
+            ts_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "${timestamp%.*}Z" +%s 2>/dev/null || date -d "$timestamp" +%s 2>/dev/null)
             local diff_days=$(( (now_epoch - ts_epoch) / 86400 ))
             age="${diff_days} days"
         else
