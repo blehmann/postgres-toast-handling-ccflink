@@ -217,7 +217,7 @@ delete_statements() {
     for statement_name in "${statement_names[@]}"; do
         echo -n "Deleting $statement_name... "
 
-        if confluent flink statement delete "$statement_name" --cloud "$cloud" --region "$region" &> /dev/null; then
+        if confluent flink statement delete "$statement_name" --cloud "$cloud" --region "$region" --force &> /dev/null; then
             echo "done"
             ((success_count++)) || true
         else
