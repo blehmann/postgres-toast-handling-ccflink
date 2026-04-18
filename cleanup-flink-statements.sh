@@ -190,10 +190,10 @@ delete_statements() {
 
         if confluent flink statement delete "$statement_name" --compute-pool "$pool_id" &> /dev/null; then
             echo "done"
-            ((success_count++))
+            ((success_count++)) || true
         else
             echo "failed"
-            ((failure_count++))
+            ((failure_count++)) || true
         fi
     done
 
