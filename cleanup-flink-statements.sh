@@ -122,6 +122,76 @@ fetch_non_running_statements() {
     echo "$filtered_statements"
 }
 
+# Display statements to be deleted
+display_preview() {
+    local statements=$1
+
+    echo ""
+    echo "Found $(echo "$statements" | jq '. | length') non-running statement(s) to delete:"
+    echo ""
+    printf "%-40s %-15s\n" "Statement Name" "Status"
+    echo "--------------------------------------------------------"
+
+    echo "$statements" | jq -r '.[] | [.name, .status] | @tsv' | while IFS=$'\t' read -r name status; do
+        printf "%-40s %-15s\n" "$name" "$status"
+    done
+}
+
+# Get user confirmation to proceed with deletion
+get_confirmation() {
+    echo ""
+    read -p "Do you want to delete these statements? (y/N): " confirmation
+
+    case "$confirmation" in
+        [yY]|[yY][eE][sS])
+            return 0
+            ;;
+        *)
+            echo "Cleanup cancelled"
+            exit 0
+            ;;
+    esac
+}
+
+# Delete statements with progress tracking
+delete_statements() {
+    local pool_id=$1
+    local statements=$2
+
+    local success_count=0
+    local failure_count=0
+
+    echo ""
+    echo "Deleting statements..."
+
+    # Read statement names into array to avoid subshell counter issue
+    local statement_names
+    mapfile -t statement_names < <(echo "$statements" | jq -r '.[].name')
+    if [ "${#statement_names[@]}" -eq 0 ]; then
+        echo "Error: Failed to extract statement names" >&2
+        exit 1
+    fi
+
+    for statement_name in "${statement_names[@]}"; do
+        echo -n "Deleting $statement_name... "
+
+        if confluent flink statement delete "$statement_name" --compute-pool "$pool_id" &> /dev/null; then
+            echo "done"
+            ((success_count++))
+        else
+            echo "failed"
+            ((failure_count++))
+        fi
+    done
+
+    echo ""
+    if [ "${failure_count}" -eq 0 ]; then
+        echo "Successfully deleted ${success_count} statement(s)"
+    else
+        echo "Successfully deleted ${success_count} of $((success_count + failure_count)) statement(s) (${failure_count} failed)"
+    fi
+}
+
 # Main script execution
 main() {
     check_confluent_cli
@@ -134,11 +204,9 @@ main() {
     local statements
     statements=$(fetch_non_running_statements "$pool_id")
 
-    local count
-    count=$(echo "$statements" | jq '. | length')
-
-    echo ""
-    echo "Found $count non-running statement(s)"
+    display_preview "$statements"
+    get_confirmation
+    delete_statements "$pool_id" "$statements"
 }
 
 main "$@"
