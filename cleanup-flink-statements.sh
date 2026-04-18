@@ -10,7 +10,7 @@
 # This script will:
 #   1. List available Flink compute pools
 #   2. Let you select a pool interactively
-#   3. Show non-running statements (COMPLETED, FAILED, STOPPED)
+#   3. Show non-running statements (COMPLETED, FAILED, STOPPED) that are 7+ days old
 #   4. Prompt for confirmation before deletion
 #   5. Delete confirmed statements and show progress
 
@@ -120,14 +120,18 @@ fetch_non_running_statements() {
         exit 0
     fi
 
-    # Filter for COMPLETED, FAILED, STOPPED
+    # Calculate cutoff timestamp (7 days ago)
+    local cutoff_date
+    cutoff_date=$(date -u -v-7d +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date -u -d "7 days ago" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null)
+
+    # Filter for COMPLETED, FAILED, STOPPED that are 7+ days old
     local filtered_statements
-    filtered_statements=$(echo "$statements_output" | jq '[.[] | select(.status == "COMPLETED" or .status == "FAILED" or .status == "STOPPED")]')
+    filtered_statements=$(echo "$statements_output" | jq --arg cutoff "$cutoff_date" '[.[] | select((.status == "COMPLETED" or .status == "FAILED" or .status == "STOPPED") and (.status_detail.current_phase_detail.completed_at // .status_detail.current_phase_detail.failed_at // .updated_at) < $cutoff)]')
 
     # Check if any non-running statements exist
     if [ "$(echo "$filtered_statements" | jq '. | length')" -eq 0 ]; then
-        echo "No non-running statements found to clean up" >&2
-        echo "All statements are either RUNNING or PENDING" >&2
+        echo "No non-running statements (7+ days old) found to clean up" >&2
+        echo "All statements are either RUNNING, PENDING, or newer than 7 days" >&2
         exit 0
     fi
 
@@ -140,13 +144,24 @@ display_preview() {
     local statements=$1
 
     echo ""
-    echo "Found $(echo "$statements" | jq '. | length') non-running statement(s) to delete:"
+    echo "Found $(echo "$statements" | jq '. | length') non-running statement(s) (7+ days old) to delete:"
     echo ""
-    printf "%-40s %-15s\n" "Statement Name" "Status"
-    echo "--------------------------------------------------------"
+    printf "%-40s %-15s %-20s\n" "Statement Name" "Status" "Age"
+    echo "--------------------------------------------------------------------------------"
 
-    echo "$statements" | jq -r '.[] | [.name, .status] | @tsv' | while IFS=$'\t' read -r name status; do
-        printf "%-40s %-15s\n" "$name" "$status"
+    echo "$statements" | jq -r '.[] | [.name, .status, (.status_detail.current_phase_detail.completed_at // .status_detail.current_phase_detail.failed_at // .updated_at)] | @tsv' | while IFS=$'\t' read -r name status timestamp; do
+        local age
+        if [ -n "$timestamp" ]; then
+            local now_epoch
+            now_epoch=$(date +%s)
+            local ts_epoch
+            ts_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$timestamp" +%s 2>/dev/null || date -d "$timestamp" +%s 2>/dev/null)
+            local diff_days=$(( (now_epoch - ts_epoch) / 86400 ))
+            age="${diff_days} days"
+        else
+            age="unknown"
+        fi
+        printf "%-40s %-15s %-20s\n" "$name" "$status" "$age"
     done
 }
 
