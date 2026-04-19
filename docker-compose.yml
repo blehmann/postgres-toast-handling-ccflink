@@ -74,6 +74,11 @@ services:
       CONNECT_VALUE_CONVERTER_BASIC_AUTH_CREDENTIALS_SOURCE: USER_INFO
       CONNECT_VALUE_CONVERTER_BASIC_AUTH_USER_INFO: ${SCHEMA_REGISTRY_API_KEY}:${SCHEMA_REGISTRY_API_SECRET}
 
+      # Pass through raw variables for connector configs
+      SCHEMA_REGISTRY_URL: ${SCHEMA_REGISTRY_URL}                                                                                                                            
+      SCHEMA_REGISTRY_API_KEY: ${SCHEMA_REGISTRY_API_KEY}                                                                                                                    
+      SCHEMA_REGISTRY_API_SECRET: ${SCHEMA_REGISTRY_API_SECRET}
+
       # Internal converters
       CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
