@@ -135,7 +135,7 @@ fetch_non_running_statements() {
 
     # Calculate cutoff timestamp (7 days ago)
     local cutoff_date
-    cutoff_date=$(date -u -v-7d +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date -u -d "7 days ago" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null)
+    cutoff_date=$(date -u -v-4d +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date -u -d "7 days ago" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null)
 
     # Filter for COMPLETED, FAILED, STOPPED that are 7+ days old
     local filtered_statements
